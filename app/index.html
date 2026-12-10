@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dusk</title>
+<style>
+@font-face{font-family:"M";src:url("file:///usr/share/fonts/LG_Smart_UI-Light.ttf");font-weight:300}
+@font-face{font-family:"M";src:url("file:///usr/share/fonts/LG_Smart_UI-Regular.ttf");font-weight:400}
+@font-face{font-family:"M";src:url("file:///usr/share/fonts/LG_Smart_UI-SemiBold.ttf");font-weight:600}
+:root{--accent:#ff9a3c}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;background:#000;color:#fff;overflow:hidden;font-family:"M","LG Smart UI",sans-serif;font-weight:300}
+.view{position:absolute;top:0;left:0;right:0;bottom:0;display:none}
+.view.on{display:block}
+.pivot{position:absolute;top:40px;left:120px;font-size:190px;letter-spacing:-6px;line-height:1;white-space:nowrap}
+.pivot .dim{color:#3a3a3a}
+.sub{position:absolute;top:250px;left:128px;font-size:30px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#777}
+.list{position:absolute;top:330px;left:80px;padding-left:48px;width:1100px;bottom:120px;overflow:hidden}
+.track{transition:transform .18s ease-out}
+.item{position:relative;display:flex;align-items:baseline;height:84px;font-size:52px;color:#8a8a8a;transition:color .1s, transform .12s;white-space:nowrap}
+.item .v{margin-left:auto;padding-right:40px;font-size:46px;color:#666}
+.item.sel{color:#fff;transform:translateX(18px)}
+.item.sel .v{color:var(--accent)}
+.item.sel::before{content:"";position:absolute;left:-44px;top:36px;width:14px;height:14px;background:var(--accent)}
+.item.dis{opacity:.35}
+.zipview{position:absolute;top:330px;left:128px;width:1050px;display:none}
+.zipbox{display:flex;gap:24px;margin-bottom:40px}
+.zd{width:130px;height:180px;border:4px solid #333;font-size:120px;text-align:center;line-height:172px;color:#888}
+.zd.on{border-color:var(--accent);color:#fff}
+.ziphelp{font-size:30px;color:#777;margin-bottom:18px}
+.panel{position:absolute;top:330px;left:1260px;width:540px}
+.panel h3{font-size:26px;font-weight:600;letter-spacing:5px;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.swatch{width:540px;height:120px;border:3px solid #222;margin-bottom:34px}
+#curve{display:block;width:540px;height:190px;margin-bottom:12px}
+.axis{display:flex;justify-content:space-between;font-size:22px;color:#555;margin-bottom:40px}
+.stat{font-size:30px;color:#9a9a9a;line-height:1.5}
+.stat b{color:#fff;font-weight:400}
+.hint{position:absolute;bottom:50px;left:128px;font-size:26px;color:#555;letter-spacing:2px}
+.clock{position:absolute;top:70px;right:120px;font-size:40px;color:#666}
+.toast{position:absolute;bottom:110px;left:128px;font-size:34px;color:var(--accent);height:44px}
+.err{color:#e5533b}
+</style></head>
+<body>
+<div class="clock" id="clock"></div>
+<div class="view on" id="vMain">
+  <div class="pivot">dusk <span class="dim">tv</span></div>
+  <div class="sub" id="sub">warm color schedule</div>
+  <div class="list" id="listwrap"><div class="track" id="track"></div></div>
+  <div class="zipview" id="zipview"></div>
+  <div class="panel">
+    <h3>right now</h3>
+    <div class="swatch" id="swatch"></div>
+    <h3>next 24 hours</h3>
+    <canvas id="curve" width="540" height="190"></canvas>
+    <div class="axis"><span id="ax0">now</span><span id="ax1">+12h</span><span id="ax2">+24h</span></div>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="hint" id="hint">▲▼ move &nbsp;·&nbsp; ◀▶ change &nbsp;·&nbsp; OK select &nbsp;·&nbsp; BACK exit</div>
+</div>
+<script src="app.js"></script>
+</body></html>

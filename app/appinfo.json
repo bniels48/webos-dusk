@@ -1,0 +1,13 @@
+{
+  "id": "io.github.bniels48.dusk",
+  "version": "0.1.0",
+  "vendor": "bniels48",
+  "type": "web",
+  "main": "index.html",
+  "title": "Dusk",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#000000",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

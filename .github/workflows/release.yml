@@ -1,0 +1,22 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: pip install pillow
+      - run: python3 scripts/make-icons.py
+      - run: npm install --no-save zipcodes && node scripts/make-zips.js
+      - run: python3 scripts/build.py
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json \
+            --title "Dusk ${GITHUB_REF_NAME#v}" --notes "Install from Homebrew Channel: add the repo URL in the README."

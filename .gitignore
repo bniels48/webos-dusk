@@ -1,0 +1,6 @@
+dist/
+node_modules/
+daemon/zips.txt
+app/icon.png
+app/largeIcon.png
+icon160.png
