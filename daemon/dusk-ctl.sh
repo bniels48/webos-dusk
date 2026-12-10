@@ -56,6 +56,12 @@ skipbed)
   else toast "Dusk: bedtime is back on"; fi
   echo "skip=$skip" ;;
 start) sh "$D/dusk-init.sh" ;;
+setup)
+  chmod 755 "$D"/*.sh 2>/dev/null
+  mkdir -p /var/lib/dusk /var/lib/webosbrew/init.d
+  ln -sf "$D/dusk-init.sh" /var/lib/webosbrew/init.d/70-dusk
+  sh "$D/dusk-init.sh" >/dev/null 2>&1 &
+  echo ok ;;
 stop)
   for p in /proc/[0-9]*; do
     n=${p#/proc/}; [ "$n" = "$$" ] && continue

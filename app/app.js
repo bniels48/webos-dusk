@@ -22,7 +22,7 @@ function sh(cmd, cb){
 var cfg = {}, st = {}, modes = [], curve = [], ver = '';
 var view = 'main';           // main | modes | loc | zip
 var sel = {main:0, modes:0, loc:0, zip:0};
-var ready = false, saveTimer = null, pending = {}, toastTimer = null;
+var setupDone = false, ready = false, saveTimer = null, pending = {}, toastTimer = null;
 var zipDigits = [5,5,8,0,2], zipPos = 0;
 
 var DEFAULTS = {enabled:'0', sched:'fixed', start:'19:00', end:'07:00', bedon:'1', bed:'22:30',
@@ -203,7 +203,7 @@ function render(){
             it[n].t + '<span class="v">' + (it[n].v ? it[n].v() : '') + '</span></div>';
   }
   track.innerHTML = html;
-  var off = Math.max(0, i - 6) * 84;
+  var off = Math.max(0, i - 5) * 72;
   track.style.transform = 'translateY(' + (-off) + 'px)';
   document.getElementById('sub').textContent =
     view === 'modes' ? 'per picture mode' : (view === 'zip' ? 'your zip code' : 'warm color schedule');
@@ -252,6 +252,7 @@ function refresh(){
       for(k in pending){ if(pending.hasOwnProperty(k)) nc[k] = pending[k]; }
       cfg = nc; st = j.status || {}; modes = j.modes || modes; curve = j.curve || []; ver = j.v || '';
       ready = true;
+      if(j.status && j.status.daemon === false && !setupDone){ setupDone = true; sh(CTL + ' setup', function(){ setTimeout(refresh, 3000); }); }
     } else { st = {error: 'dusk service not found. reinstall from homebrew channel.'}; ready = true; }
     if(view !== 'zip') render(); else paintPanel();
   });
