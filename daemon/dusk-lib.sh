@@ -15,7 +15,7 @@ log(){ echo "$(date '+%m-%d %H:%M:%S') $*" >> "$LOG"; [ -f "$LOG" ] && [ "$(wc -
 # defaults, then the saved config on top
 load_cfg(){
   enabled=0; sched=fixed; start=19:00; end=07:00; bedon=1; bed=22:30
-  day=0; night=50; bedl=100; ramp=45; hdr=0; fm=1; fmgame=0; dim=1; dimlvl=50
+  day=0; night=50; bedl=100; ramp=45; hdr=0; fm=1; fmgame=0; dim=1; dimlvl=50; nlvl=0
   zip=; lat=0; lon=0
   [ -f "$CFG" ] && . "$CFG"
   skip=0; [ -f "$STATE" ] && . "$STATE"
@@ -54,6 +54,7 @@ set_row(){ # input mode json-fragment
 }
 
 restore_row(){ # input mode
+  track_bl "$1" "$2" 0
   f=$LIB/orig/$1.$2
   [ -f "$f" ] || return 0
   ( . "$f"
@@ -70,6 +71,21 @@ restore_all(){
   log "restored all rows"
 }
 
+# the user may have changed the backlight themselves since we last wrote it: take their value as the new original
+track_bl(){ # input mode dimact
+  [ -f "$LIB/orig/$1.$2" ] || return 0
+  ab=$(cat "$RUN/abl.$1.$2" 2>/dev/null); [ -n "$ab" ] || return 0
+  lb=$(luna-send -n 1 $SETTINGS/getSystemSettings "{\"category\":\"picture\",\"dimension\":$(dimj "$1" "$2"),\"keys\":[\"backlight\"]}" 2>/dev/null | jv backlight)
+  if [ -n "$lb" ] && [ "$lb" != "$ab" ]; then
+    sed -i "s/^o_backlight=.*/o_backlight=$lb/" "$LIB/orig/$1.$2"
+    [ "$3" = 1 ] && touch "$RUN/ubl.$1.$2"
+    echo "$lb" > "$RUN/abl.$1.$2"; rm -f "$RUN/ap.$1.$2"
+    log "backlight set to $lb by user on $1/$2"
+  fi
+  [ "$3" = 0 ] && rm -f "$RUN/ubl.$1.$2"
+  return 0
+}
+
 # apply a warmth level to one row.  $1 input $2 mode $3 warmth(0-100) $4 bedmix(0-1)
 apply_row(){
   inp=$1; md=$2; w=$3; bm=$4
@@ -77,7 +93,8 @@ apply_row(){
   case "$ov" in off) restore_row "$inp" "$md"; return;; auto) mult=100;; *) mult=$ov;; esac
   case "$md" in hdr*|dolby*) [ "$hdr" = 1 ] || { restore_row "$inp" "$md"; return; };; esac
   we=$(awk -v w="$w" -v m="$mult" 'BEGIN{printf "%d", w*m/100 + 0.5}')
-  dimact=0; [ "$dim" = 1 ] && awk -v b="$bm" 'BEGIN{exit !(b > 0)}' && dimact=1
+  dimact=$(awk -v b="$bm" -v w="$w" -v dim="$dim" -v n="$nlvl" 'BEGIN{print ((dim == 1 && b > 0) || (n > 0 && w > 0)) ? 1 : 0}')
+  track_bl "$inp" "$md" "$dimact"
   # daytime colors: copy Filmmaker's, except game modes keep their own unless fmgame=1
   ref=
   if [ "$fm" = 1 ]; then
@@ -90,6 +107,7 @@ apply_row(){
   b_m=$o_whiteBalanceMethod; b_p=$o_whiteBalanceColorTemperature; b_ct=$o_colorTemperature
   b_rg=$o_whiteBalanceRedGain; b_gg=$o_whiteBalanceGreenGain; b_bg=$o_whiteBalanceBlueGain
   b_ro=$o_whiteBalanceRedOffset; b_go=$o_whiteBalanceGreenOffset; b_bo=$o_whiteBalanceBlueOffset
+  bmx=$bm; [ -f "$RUN/ubl.$inp.$md" ] && bmx=0
   ol=$o_backlight
   if [ -n "$ref" ]; then
     if true; then
@@ -105,11 +123,12 @@ apply_row(){
       fi
     fi
   fi
-  json=$(awk -v w="$we" -v bm="$bm" -v dimon="$dim" -v dimlvl="$dimlvl" -v bl="$ol" -v m="$b_m" -v p="$b_p" -v ct="$b_ct" \
+  json=$(awk -v w="$we" -v bm="$bmx" -v dimon="$dim" -v dimlvl="$dimlvl" -v ndim="$nlvl" -v night="$night" -v bl="$ol" -v m="$b_m" -v p="$b_p" -v ct="$b_ct" \
     -v rg="$b_rg" -v gg="$b_gg" -v bg="$b_bg" -v ro="$b_ro" -v go="$b_go" -v bo="$b_bo" -f "$D/compute.awk")
   [ "$(cat "$RUN/ap.$inp.$md" 2>/dev/null)" = "$json" ] && return
   set_row "$inp" "$md" "$json"
   echo "$json" > "$RUN/ap.$inp.$md"
+  echo "$json" | jv backlight > "$RUN/abl.$inp.$md"
 }
 
 # the schedule: sets S_warmth S_phase S_bedmix S_sunset S_sunrise (and S_c0..S_c95 when $1 = 1)

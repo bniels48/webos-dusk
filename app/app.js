@@ -26,7 +26,7 @@ var setupDone = false, ready = false, saveTimer = null, pending = {}, toastTimer
 var zipDigits = [5,5,8,0,2], zipPos = 0;
 
 var DEFAULTS = {enabled:'0', sched:'fixed', start:'19:00', end:'07:00', bedon:'1', bed:'22:30',
-                day:'0', night:'50', bedl:'100', ramp:'45', hdr:'0', fm:'1', dim:'1', dimlvl:'50',
+                day:'0', night:'50', bedl:'100', ramp:'45', hdr:'0', fm:'1', dim:'1', dimlvl:'50', nlvl:'0',
                 zip:'', lat:'0', lon:'0'};
 function c(k){ return cfg[k] !== undefined ? cfg[k] : DEFAULTS[k]; }
 function num(k){ var v = parseFloat(c(k)); return isNaN(v) ? 0 : v; }
@@ -153,6 +153,7 @@ function mainItems(){
   }
   it.push(mix({t:'daytime warmth', v:function(){ return bar(num('day'),100) + ' ' + Math.round(num('day')) + '%'; }}, stepper('day', 0, 100, 5, 'day')));
   it.push(mix({t:'nighttime warmth', v:function(){ return bar(num('night'),100) + ' ' + Math.round(num('night')) + '%'; }}, stepper('night', 0, 100, 5, 'night')));
+  it.push(mix({t:'nighttime dimming', v:function(){ return num('nlvl') <= 0 ? 'off' : bar(num('nlvl'),100) + ' ' + Math.round(num('nlvl')) + '%'; }}, stepper('nlvl', 0, 100, 5, 'night')));
   it.push(mix({t:'bedtime', v:function(){ return c('bedon')==='1' ? 'on' : 'off'; }}, toggler('bedon')));
   if(c('bedon') === '1'){
     it.push(mix({t:'bedtime is at', tk:'bed', v:function(){ return tv('bed'); }},

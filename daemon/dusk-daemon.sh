@@ -37,7 +37,7 @@ while :; do
     if [ -n "$(ls "$LIB/orig" 2>/dev/null)" ]; then restore_all; fi
     lastkey=
   else
-    key="$w:$bm:$fm:$dim:$dimlvl:$hdr:$ramp"
+    key="$w:$bm:$fm:$dim:$dimlvl:$nlvl:$night:$hdr:$ramp"
     row=$(live_row)
     set -- $row
     if [ -n "$row" ]; then
