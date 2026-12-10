@@ -98,6 +98,44 @@ function toggler(key, pv){
   return {l:f, r:f, ok:f};
 }
 
+
+// ---------- number-key time entry ----------
+var tbuf = '', tkey = '', tTimer = null;
+function tv(k){ return (tkey === k && tbuf) ? (tbuf + '_') : fmtTime(c(k)); }
+function flipAmPm(hhmm){
+  var p = String(hhmm).split(':'), h = (parseInt(p[0],10) || 0) + 12;
+  return pad(h % 24) + ':' + pad(parseInt(p[1],10) || 0);
+}
+function commitTime(){
+  clearTimeout(tTimer);
+  var k = tkey, b = tbuf; tbuf = ''; tkey = '';
+  if(!k || !b){ render(); return; }
+  var h, m;
+  if(b.length <= 2){ h = parseInt(b,10); m = 0; }
+  else { h = parseInt(b.slice(0, b.length - 2),10); m = parseInt(b.slice(-2),10); }
+  if(h > 24 || m > 59){ toast('that is not a time'); render(); return; }
+  if(h <= 12){
+    var pm;
+    if(k === 'bed') pm = (h >= 6 && h <= 11);
+    else if(k === 'start') pm = (h >= 3 && h <= 11);
+    else pm = (h === 12);
+    if(h === 12) h = pm ? 12 : 0; else if(pm) h += 12;
+  }
+  h = h % 24;
+  setc(k, pad(h) + ':' + pad(m));
+  toast('set to ' + fmtTime(pad(h) + ':' + pad(m)) + '  (OK flips AM/PM)', 3500);
+}
+function timeDigit(d){
+  var cur = items()[sel[view]];
+  if(!cur || !cur.tk) return false;
+  if(tkey !== cur.tk){ tbuf = ''; tkey = cur.tk; }
+  tbuf += String(d);
+  render();
+  clearTimeout(tTimer);
+  if(tbuf.length >= 4) commitTime(); else tTimer = setTimeout(commitTime, 1600);
+  return true;
+}
+
 // ---------- menus ----------
 function mainItems(){
   var it = [];
@@ -108,16 +146,16 @@ function mainItems(){
     it.push({t:'location (zip)', v:function(){ return c('zip') ? c('zip') : 'not set ›'; },
              ok:function(){ view='zip'; sel.zip=0; render(); }});
   } else {
-    it.push(mix({t:'night begins', v:function(){ return fmtTime(c('start')); }},
+    it.push(mix({t:'night begins', tk:'start', v:function(){ return tv('start'); }},
       {l:function(){ setc('start', stepTime(c('start'), -1)); }, r:function(){ setc('start', stepTime(c('start'), 1)); }}));
-    it.push(mix({t:'daytime begins', v:function(){ return fmtTime(c('end')); }},
+    it.push(mix({t:'daytime begins', tk:'end', v:function(){ return tv('end'); }},
       {l:function(){ setc('end', stepTime(c('end'), -1)); }, r:function(){ setc('end', stepTime(c('end'), 1)); }}));
   }
   it.push(mix({t:'daytime warmth', v:function(){ return bar(num('day'),100) + ' ' + Math.round(num('day')) + '%'; }}, stepper('day', 0, 100, 5, 'day')));
   it.push(mix({t:'nighttime warmth', v:function(){ return bar(num('night'),100) + ' ' + Math.round(num('night')) + '%'; }}, stepper('night', 0, 100, 5, 'night')));
   it.push(mix({t:'bedtime', v:function(){ return c('bedon')==='1' ? 'on' : 'off'; }}, toggler('bedon')));
   if(c('bedon') === '1'){
-    it.push(mix({t:'bedtime is at', v:function(){ return fmtTime(c('bed')); }},
+    it.push(mix({t:'bedtime is at', tk:'bed', v:function(){ return tv('bed'); }},
       {l:function(){ setc('bed', stepTime(c('bed'), -1)); }, r:function(){ setc('bed', stepTime(c('bed'), 1)); }}));
     it.push(mix({t:'bedtime warmth', v:function(){ return bar(num('bedl'),100) + ' ' + Math.round(num('bedl')) + '%'; }}, stepper('bedl', 0, 100, 5, 'bed')));
     it.push(mix({t:'bedtime dimming', v:function(){ return c('dim')==='1' ? 'on' : 'off'; }}, toggler('dim','bed')));
@@ -266,6 +304,7 @@ function clock(){
 function act(name){
   var it = items(), cur = it[sel[view]];
   if(!cur) return;
+  if(name === 'ok' && cur.tk){ setc(cur.tk, flipAmPm(c(cur.tk))); return; }
   if(cur[name]) cur[name]();
   else if(name === 'ok' && cur.r) cur.r();
 }
@@ -276,6 +315,9 @@ document.addEventListener('keydown', function(e){
     if(zipKey(k)) e.preventDefault();
     return;
   }
+  var dg = (k >= 48 && k <= 57) ? k - 48 : ((k >= 96 && k <= 105) ? k - 96 : -1);
+  if(dg >= 0 && view === 'main'){ if(timeDigit(dg)) e.preventDefault(); return; }
+  if(tbuf && (k === K.UP || k === K.DOWN || k === K.LEFT || k === K.RIGHT || k === K.BACK)){ tbuf = ''; tkey = ''; clearTimeout(tTimer); }
   if(k === K.UP){ sel[view] = (sel[view] + n - 1) % n; render(); e.preventDefault(); }
   else if(k === K.DOWN){ sel[view] = (sel[view] + 1) % n; render(); e.preventDefault(); }
   else if(k === K.LEFT){ act('l'); e.preventDefault(); }
